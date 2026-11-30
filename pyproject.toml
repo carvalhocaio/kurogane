@@ -1,0 +1,40 @@
+[project]
+name = "kurogane"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Caio Carvalho", email = "caiocarvalho.py@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.10",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "coverage",
+    "mutmut",
+    "hypothesis",
+    "ruff",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.coverage.run]
+branch = true
+source = ["src/kurogane"]
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.mutmut]
+paths_to_mutate = ["src/kurogane"]
