@@ -1,6 +1,8 @@
 from decimal import Decimal
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from kurogane.domain.cotton_hvi import (
@@ -53,20 +55,20 @@ def test_cotton_bale_hvi_accepts_valid_boundaries(
 
 
 @pytest.mark.parametrize(
-    ("trash_grade", "base_price_per_lb"),
+    ("trash_grade", "base_price_per_lb", "expected_pattern"),
     [
-        (0, Decimal("0.75")),
-        (8, Decimal("0.75")),
-        (3, Decimal(0)),
-        (3, Decimal("-0.01")),
+        (0, Decimal("0.75"), r"(?s)^1 validation error for CottonBaleHVI\ntrash_grade\n.*$"),
+        (8, Decimal("0.75"), r"(?s)^1 validation error for CottonBaleHVI\ntrash_grade\n.*$"),
+        (3, Decimal(0), r"(?s)^1 validation error for CottonBaleHVI\nbase_price_per_lb\n.*$"),
+        (3, Decimal("-0.01"), r"(?s)^1 validation error for CottonBaleHVI\nbase_price_per_lb\n.*$"),
     ],
 )
 def test_cotton_bale_hvi_rejects_invalid_boundaries(
-    trash_grade: int, base_price_per_lb: Decimal
+    trash_grade: int, base_price_per_lb: Decimal, expected_pattern: str
 ) -> None:
     bale_id = "BALE-INVALID"
 
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match=expected_pattern):
         _make_bale(
             bale_id=bale_id,
             trash_grade=trash_grade,
@@ -81,11 +83,11 @@ def test_cotton_bale_hvi_rejects_invalid_boundaries(
         (Decimal("3.4"), ("immature_discount", Decimal("-0.045"))),
         (Decimal("3.5"), ("low_discount", Decimal("-0.015"))),
         (Decimal("3.6"), ("low_discount", Decimal("-0.015"))),
-        (Decimal("3.65"), ("premium_base", Decimal("0.020"))),
+        (Decimal("3.65"), ("low_discount", Decimal("-0.015"))),
         (Decimal("3.7"), ("premium_base", Decimal("0.020"))),
         (Decimal("4.1"), ("premium_base", Decimal("0.020"))),
         (Decimal("4.2"), ("premium_base", Decimal("0.020"))),
-        (Decimal("4.25"), ("acceptable_base", Decimal("0.000"))),
+        (Decimal("4.25"), ("premium_base", Decimal("0.020"))),
         (Decimal("4.3"), ("acceptable_base", Decimal("0.000"))),
         (Decimal("4.8"), ("acceptable_base", Decimal("0.000"))),
         (Decimal("4.9"), ("acceptable_base", Decimal("0.000"))),
@@ -248,3 +250,24 @@ def test_calculate_bale_net_price_raises_when_final_price_is_negative() -> None:
 
     with pytest.raises(ValueError, match=r"^final bale price cannot be negative$"):
         calculate_bale_net_price(bale)
+
+
+@given(
+    micronaire=st.decimals(
+        min_value=Decimal("0.01"), max_value=Decimal("10.00"), places=2
+    )
+)
+def test_classify_micronaire_never_falls_through_for_positive_values(
+    micronaire: Decimal,
+) -> None:
+    expected_outcomes = {
+        ("immature_discount", Decimal("-0.045")),
+        ("low_discount", Decimal("-0.015")),
+        ("premium_base", Decimal("0.020")),
+        ("acceptable_base", Decimal("0.000")),
+        ("coarse_discount", Decimal("-0.035")),
+    }
+
+    result = classify_micronaire(micronaire)
+
+    assert result in expected_outcomes

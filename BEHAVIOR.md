@@ -27,13 +27,13 @@ Generated via `extract-behavior` from AST boundary extraction and module inspect
 | CH-CM03 | Threshold `0` (`N + 0.1`) | `micronaire=Decimal("0.1")` | `("immature_discount", Decimal("-0.045"))` | READY |
 | CH-CM04 | Threshold `3.5` (`N - 0.1`) | `micronaire=Decimal("3.4")` | `("immature_discount", Decimal("-0.045"))` | READY |
 | CH-CM05 | Threshold `3.5` (`N`) | `micronaire=Decimal("3.5")` | `("low_discount", Decimal("-0.015"))` | READY |
-| CH-CM06 | Threshold `3.5` (`N + 0.1`) / `3.6` (`N`) | `micronaire=Decimal("3.6")` | `("low_discount", Decimal("-0.015"))` | READY |
-| CH-CM07 | Gap between `3.6` and `3.7` | `micronaire=Decimal("3.65")` | `("premium_base", Decimal("0.020"))` | NEEDS REVIEW |
-| CH-CM08 | Threshold `3.6` (`N + 0.1`) | `micronaire=Decimal("3.7")` | `("premium_base", Decimal("0.020"))` | READY |
-| CH-CM09 | Threshold `4.2` (`N - 0.1`) | `micronaire=Decimal("4.1")` | `("premium_base", Decimal("0.020"))` | READY |
-| CH-CM10 | Threshold `4.2` (`N`) | `micronaire=Decimal("4.2")` | `("premium_base", Decimal("0.020"))` | READY |
-| CH-CM11 | Gap between `4.2` and `4.3` | `micronaire=Decimal("4.25")` | `("acceptable_base", Decimal("0.000"))` | NEEDS REVIEW |
-| CH-CM12 | Threshold `4.2` (`N + 0.1`) | `micronaire=Decimal("4.3")` | `("acceptable_base", Decimal("0.000"))` | READY |
+| CH-CM06 | Threshold `3.5` (`N + 0.1`) | `micronaire=Decimal("3.6")` | `("low_discount", Decimal("-0.015"))` | READY |
+| CH-CM07 | Continuous interval `[3.5, 3.7)` (`3.7 - 0.05`) | `micronaire=Decimal("3.65")` | `("low_discount", Decimal("-0.015"))` | READY |
+| CH-CM08 | Threshold `3.7` (`N`) | `micronaire=Decimal("3.7")` | `("premium_base", Decimal("0.020"))` | READY |
+| CH-CM09 | Threshold `4.3` (`N - 0.2`) | `micronaire=Decimal("4.1")` | `("premium_base", Decimal("0.020"))` | READY |
+| CH-CM10 | Threshold `4.3` (`N - 0.1`) | `micronaire=Decimal("4.2")` | `("premium_base", Decimal("0.020"))` | READY |
+| CH-CM11 | Continuous interval `[3.7, 4.3)` (`4.3 - 0.05`) | `micronaire=Decimal("4.25")` | `("premium_base", Decimal("0.020"))` | READY |
+| CH-CM12 | Threshold `4.3` (`N`) | `micronaire=Decimal("4.3")` | `("acceptable_base", Decimal("0.000"))` | READY |
 | CH-CM13 | Threshold `4.9` (`N - 0.1`) | `micronaire=Decimal("4.8")` | `("acceptable_base", Decimal("0.000"))` | READY |
 | CH-CM14 | Threshold `4.9` (`N`) | `micronaire=Decimal("4.9")` | `("acceptable_base", Decimal("0.000"))` | READY |
 | CH-CM15 | Threshold `4.9` (`N + 0.1`) | `micronaire=Decimal("5.0")` | `("coarse_discount", Decimal("-0.035"))` | READY |
@@ -92,4 +92,4 @@ Base defaults unless varied: `gross_weight_kg=Decimal("1000.00")`, `impurity_pct
 | SB-NW08 | `damaged_pct` `8.0` (`N`) | `damaged_pct=Decimal("8.0")` | `Decimal("1000.00")` | READY |
 | SB-NW09 | `damaged_pct` `8.0` (`N + 0.1`) | `damaged_pct=Decimal("8.1")` | `Decimal("999.00")` | READY |
 | SB-NW10 | Cascading impurity, moisture, and damage + rounding | `impurity_pct=Decimal("2.0")`, `moisture_pct=Decimal("16.0")`, `damaged_pct=Decimal("10.0")` | `Decimal("941.09")` | READY |
-| SB-NW11 | Extreme moisture > 80.7% yields negative weight | `moisture_pct=Decimal("85.0")` | `Decimal("-65.00")` | NEEDS REVIEW |
+| SB-NW11 | Extreme moisture > 80.7% clamped to zero | `moisture_pct=Decimal("85.0")` | `Decimal("0.00")` | READY |

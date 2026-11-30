@@ -17,9 +17,9 @@ def classify_micronaire(micronaire: Decimal) -> tuple[str, Decimal]:
         raise ValueError(f"invalid micronaire value: {micronaire}")
     if micronaire < Decimal("3.5"):
         return ("immature_discount", Decimal("-0.045"))
-    if micronaire <= Decimal("3.6"):
+    if micronaire < Decimal("3.7"):
         return ("low_discount", Decimal("-0.015"))
-    if micronaire <= Decimal("4.2"):
+    if micronaire < Decimal("4.3"):
         return ("premium_base", Decimal("0.020"))
     if micronaire <= Decimal("4.9"):
         return ("acceptable_base", Decimal("0.000"))

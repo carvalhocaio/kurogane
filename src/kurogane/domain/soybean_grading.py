@@ -28,4 +28,5 @@ def calculate_net_payable_weight(lot: SoybeanLot) -> Decimal:
         damaged_discount_pct = lot.damaged_pct - Decimal("8.0")
         weight *= Decimal(1) - damaged_discount_pct / Decimal(100)
 
-    return weight.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    clamped_weight = max(Decimal(0), weight)
+    return clamped_weight.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
