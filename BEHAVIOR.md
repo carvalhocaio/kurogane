@@ -94,3 +94,52 @@ Base defaults unless varied: `gross_weight_kg=Decimal("1000.00")`, `impurity_pct
 | SB-NW10 | Cascading impurity, moisture, and damage + rounding | `impurity_pct=Decimal("2.0")`, `moisture_pct=Decimal("16.0")`, `damaged_pct=Decimal("10.0")` | `Decimal("941.09")` | READY |
 | SB-NW11 | Extreme moisture > 80.7% clamped to zero | `moisture_pct=Decimal("85.0")` | `Decimal("0.00")` | READY |
 | SB-NW12 | Half-up rounding tie-break (`99.985` -> `99.99`) | `gross_weight_kg=Decimal("100.00")`, `impurity_pct=Decimal("1.015")` | `Decimal("99.99")` | READY |
+
+---
+
+## `src/kurogane/engine/ast_extractor.py`
+
+### `extract_behavior_skeleton(source: str, filename: str = "<string>") -> str`
+
+| Case ID | Scenario / Boundary | Inputs | Expected Output / Exception | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| AE-EX01 | Module with no functions or classes | `source="X = 1\n"`, `filename="empty.py"` | `"# Behavior Skeleton: \`empty.py\`\n\nNo functions or methods found."` | READY |
+| AE-EX02 | Function with all arg kinds, annotations, boundary compare, and raise | `def check(x: int, /, y: str = "a", *args: int, z: bool, **kwargs: object) -> bool:` with `x >= 10` and `raise ValueError("too high")` | Markdown listing signature, all args with types, `Line 3: \`x >= 10\``, `Line 4: \`raise ValueError('too high')\`` | READY |
+| AE-EX03 | Non-boundary comparison (`in`, `is`) is ignored | `if x in (1, 2):` inside function | `"x in (1, 2)"` absent from `Boundary Comparisons` (`_none_`) | READY |
+| AE-EX04 | Class, async method, untyped args, and nested functions/classes | `Grader.grade(self, score) -> None` with nested `Inner`, `helper()`, `async_helper()` | Separate sections for `Grader.grade`, `Grader.grade.helper`, `Grader.grade.async_helper`; untyped args marked `_untyped_`; inner bodies not leaked into outer function | READY |
+| AE-EX05 | Invalid Python syntax | `source="def broken(:"` | `SyntaxError` | READY |
+
+### `extract_file_behavior(path: Path) -> str` & `main(argv: list[str] | None = None) -> int`
+
+| Case ID | Scenario / Boundary | Inputs | Expected Output / Exception | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| AE-CLI01 | Valid `.py` file via `tmp_path` and `main([str(path)])` | `tmp_path / "mod.py"` with `def ping() -> int: return 1` | Exit code `0`, stdout matches formatted Markdown skeleton for `str(path)` | READY |
+| AE-CLI02 | Non-existent file path | `extract_file_behavior(tmp_path / "missing.py")` | `FileNotFoundError` | READY |
+
+---
+
+## `src/kurogane/engine/mutation_report.py`
+
+### `parse_mutmut_results(output: str, module_prefix: str | None = None) -> list[MutantRecord]`
+
+| Case ID | Scenario / Boundary | Inputs | Expected Output / Exception | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| MR-PR01 | Filters `status == 'not checked'` and non-matching lines | Mixed lines with `killed`, `survived`, `not checked`, and header without `:` | Only `killed` and `survived` `MutantRecord`s returned | READY |
+| MR-PR02 | Prefix filter applied (`module_prefix="kurogane.domain."`) | Records from `kurogane.domain.` and `kurogane.engine.` | Only `kurogane.domain.` records returned | READY |
+| MR-PR03 | No prefix filter (`module_prefix=None`) | Records from multiple packages | All checked records returned | READY |
+
+### `build_mutation_summary(...) -> MutationSummary` & `format_markdown_report(summary: MutationSummary) -> str`
+
+| Case ID | Scenario / Boundary | Inputs | Expected Output / Exception | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| MR-SM01 | Threshold `total > 0` (`N = 0`) | `results_output=""` | `total=0, killed=0, survived=0, mutation_score=0.0`, `"No surviving mutants."` | READY |
+| MR-SM02 | Threshold `total > 0` (`N = 1`, `killed=1`) | 1 `killed` mutant | `total=1, killed=1, survived=0, mutation_score=100.0`, `"No surviving mutants."` | READY |
+| MR-SM03 | Threshold `total > 0` (`N = 2`, 1 `killed`, 1 `survived`) | 1 `killed`, 1 `survived` with `diff_fetcher` | `total=2, killed=1, survived=1, mutation_score=50.0`, Markdown contains `## Surviving Mutants` and diff block | READY |
+| MR-SM04 | Other checked status (e.g. `timeout`) neither `killed` nor `survived` | 1 `killed`, 1 `timeout` | `total=2, killed=1, survived=0, mutation_score=50.0` | READY |
+
+### `generate_mutation_report(module_prefix: str | None = None) -> str` & `main(argv: list[str] | None = None) -> int`
+
+| Case ID | Scenario / Boundary | Inputs | Expected Output / Exception | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| MR-CLI01 | `main(["--prefix", "kurogane.domain."])` with mocked `subprocess.run` | `mutmut results --all true` returning 1 `killed` mutant; `mutmut show` returning diff | Exit code `0`, stdout contains `# Mutation Testing Report`, `- **Total Mutants**: 1`, `- **Mutation Score**: 100.00%` | READY |
+| MR-CLI02 | `main([])` with `survived` mutant fetches diff via `mutmut show` | `mutmut results --all true` returning 1 `survived` mutant; `mutmut show` returning diff | Exit code `0`, stdout contains `## Surviving Mutants` and the diff | READY |

@@ -1,0 +1,33 @@
+name: Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked --dev
+
+      - name: Lint with ruff
+        run: uv run ruff check src/ tests/
+
+      - name: Run pytest with branch coverage gate (>= 95%)
+        run: uv run pytest --cov --cov-branch --cov-fail-under=95 --cov-report=term-missing
+
+      - name: Run mutation testing
+        run: |
+          uv run mutmut run
+          uv run python -m kurogane.engine.mutation_report
