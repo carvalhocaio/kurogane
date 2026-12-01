@@ -171,6 +171,19 @@ def test_calculate_net_payable_weight_returns_expected_weight(
     assert net_weight == expected
 
 
+def test_calculate_net_payable_weight_rounds_half_up_on_even_tie() -> None:
+    lot = _make_lot(
+        gross_weight_kg=Decimal("100.00"),
+        impurity_pct=Decimal("1.015"),
+        moisture_pct=Decimal("14.0"),
+        damaged_pct=Decimal("8.0"),
+    )
+
+    net_weight = calculate_net_payable_weight(lot)
+
+    assert net_weight == Decimal("99.99")
+
+
 @given(
     gross_weight_kg=st.decimals(
         min_value=Decimal("0.01"), max_value=Decimal("100000.00"), places=2

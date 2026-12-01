@@ -93,3 +93,4 @@ Base defaults unless varied: `gross_weight_kg=Decimal("1000.00")`, `impurity_pct
 | SB-NW09 | `damaged_pct` `8.0` (`N + 0.1`) | `damaged_pct=Decimal("8.1")` | `Decimal("999.00")` | READY |
 | SB-NW10 | Cascading impurity, moisture, and damage + rounding | `impurity_pct=Decimal("2.0")`, `moisture_pct=Decimal("16.0")`, `damaged_pct=Decimal("10.0")` | `Decimal("941.09")` | READY |
 | SB-NW11 | Extreme moisture > 80.7% clamped to zero | `moisture_pct=Decimal("85.0")` | `Decimal("0.00")` | READY |
+| SB-NW12 | Half-up rounding tie-break (`99.985` -> `99.99`) | `gross_weight_kg=Decimal("100.00")`, `impurity_pct=Decimal("1.015")` | `Decimal("99.99")` | READY |
